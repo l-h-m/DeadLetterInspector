@@ -1,0 +1,98 @@
+@if (Summaries == null)
+{
+    <table class="table table-hover">
+        <thead>
+            <tr>
+                <th>Entity</th><th>Type</th><th>DLQ Count</th>
+                <th>Top Reason</th><th>Top Message Type</th><th>Oldest Message</th>
+            </tr>
+        </thead>
+        <tbody>
+            @for (int i = 0; i < 5; i++)
+            {
+                <tr class="placeholder-glow">
+                    <td><span class="placeholder col-4"></span></td>
+                    <td><span class="placeholder col-2"></span></td>
+                    <td><span class="placeholder col-2"></span></td>
+                    <td><span class="placeholder col-3"></span></td>
+                    <td><span class="placeholder col-3"></span></td>
+                    <td><span class="placeholder col-3"></span></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+else if (Summaries.Count == 0)
+{
+    <div class="alert alert-success">
+        <span class="oi oi-check" aria-hidden="true"></span>
+        No dead letters found across @TotalScanned entities.
+    </div>
+}
+else
+{
+    <table class="table table-hover">
+        <thead>
+            <tr>
+                <th>Entity</th><th>Type</th><th>DLQ Count</th>
+                <th>Top Reason</th><th>Top Message Type</th><th>Oldest Message</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var s in Summaries)
+            {
+                <tr>
+                    <td>
+                        @if (s.HasError)
+                        {
+                            <span title="@s.ErrorMessage">
+                                <span class="oi oi-warning" aria-hidden="true"></span>
+                                @s.EntityName
+                            </span>
+                        }
+                        else
+                        {
+                            <a href="#" @onclick="() => OnEntitySelected.InvokeAsync(s)" @onclick:preventDefault>
+                                @s.EntityName
+                            </a>
+                        }
+                    </td>
+                    <td>
+                        @if (s.EntityType == EntityType.Queue)
+                        {
+                            <span class="badge bg-primary">Queue</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-info text-dark" title="@s.TopicName">Subscription</span>
+                        }
+                    </td>
+                    <td><strong>@s.DeadLetterCount</strong></td>
+                    <td>
+                        @if (s.TopReason.HasValue)
+                        {
+                            <span class="badge @ReasonBadgeClass(s.TopReason.Value)">@s.TopReason.Value</span>
+                        }
+                        else
+                        {
+                            <span class="text-muted">—</span>
+                        }
+                    </td>
+                    <td><small>@(s.TopMessageType ?? "—")</small></td>
+                    <td>
+                        @if (s.OldestMessageEnqueuedAt.HasValue)
+                        {
+                            <span title="@s.OldestMessageEnqueuedAt.Value.ToString("O")">
+                                @RelativeTime(s.OldestMessageEnqueuedAt.Value)
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="text-muted">—</span>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

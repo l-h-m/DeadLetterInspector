@@ -1,0 +1,67 @@
+@page "/admin/dlq"
+
+<PageTitle>Dead Letter Inspector</PageTitle>
+
+<div class="d-flex align-items-center gap-3 mb-3 flex-wrap">
+    <h1 class="h3 mb-0">Dead Letter Inspector</h1>
+
+    <small class="text-muted ms-auto">
+        @if (_lastRefreshed.HasValue)
+        {
+            <span>Last refreshed: @_lastRefreshed.Value.ToString("HH:mm:ss")</span>
+        }
+    </small>
+
+    <button class="btn btn-sm btn-outline-secondary" @onclick="RefreshAsync" disabled="@_loading">
+        <span class="oi @(_loading ? "oi-loop-circular" : "oi-reload")" aria-hidden="true"></span>
+        Refresh
+    </button>
+
+    <WatchToggle OnTick="RefreshAsync" @ref="_watchToggle" />
+</div>
+
+@if (_drillDownEntity != null)
+{
+    <div class="d-flex align-items-center gap-2 mb-3">
+        <button class="btn btn-sm btn-outline-secondary" @onclick="BackToSummary">
+            <span class="oi oi-arrow-left" aria-hidden="true"></span> Back
+        </button>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a href="#" @onclick="BackToSummary" @onclick:preventDefault>Summary</a></li>
+                <li class="breadcrumb-item active" aria-current="page">
+                    @if (_drillDownEntity.EntityType == EntityType.Subscription)
+                    {
+                        <span>@_drillDownEntity.TopicName / @_drillDownEntity.EntityName</span>
+                    }
+                    else
+                    {
+                        <span>@_drillDownEntity.EntityName</span>
+                    }
+                </li>
+            </ol>
+        </nav>
+    </div>
+}
+
+@if (_errorMessage != null)
+{
+    <div class="alert alert-danger alert-dismissible" role="alert">
+        <span class="oi oi-warning" aria-hidden="true"></span>
+        @_errorMessage
+        <button type="button" class="btn-close" @onclick="() => _errorMessage = null" aria-label="Dismiss"></button>
+    </div>
+}
+
+@if (_drillDownEntity == null)
+{
+    <EntitySummaryTable Summaries="_summaries" TotalScanned="_totalScanned" OnEntitySelected="DrillDown" />
+}
+else
+{
+    <MessageDetailTable Messages="_messages"
+                        EntityType="_drillDownEntity.EntityType"
+                        EntityName="_drillDownEntity.EntityName"
+                        TopicName="_drillDownEntity.TopicName"
+                        OnChanged="RefreshDrillDownAsync" />
+}

@@ -1,0 +1,117 @@
+@if (IsVisible && Message != null)
+{
+    <div class="modal fade show d-block" tabindex="-1" role="dialog" style="background:rgba(0,0,0,.5)">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable" role="document">
+            <div class="modal-content">
+
+                <div class="modal-header">
+                    <h5 class="modal-title">Message Detail</h5>
+                    <button type="button" class="btn-close" @onclick="Close" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body">
+
+                    <h6 class="text-muted mb-2">System Properties</h6>
+                    <table class="table table-sm table-bordered mb-4">
+                        <tbody>
+                            <tr><th>MessageId</th><td><code>@Message.MessageId</code></td></tr>
+                            <tr><th>SequenceNumber</th><td>@Message.SequenceNumber</td></tr>
+                            <tr><th>EnqueuedTime</th><td>@Message.EnqueuedAt.ToString("O")</td></tr>
+                            <tr><th>DeliveryCount</th><td>@Message.DeliveryCount</td></tr>
+                            <tr><th>ExpiresAt</th><td>@Message.ExpiresAt?.ToString("O")</td></tr>
+                            <tr><th>ContentType</th><td>@Message.ContentType</td></tr>
+                            <tr><th>CorrelationId</th><td>@Message.CorrelationId</td></tr>
+                            <tr><th>Label / Subject</th><td>@Message.Label</td></tr>
+                        </tbody>
+                    </table>
+
+                    <h6 class="text-muted mb-2">Dead Letter Info</h6>
+                    <table class="table table-sm table-bordered mb-4">
+                        <tbody>
+                            <tr><th>Reason</th><td>@Message.DeadLetterReason</td></tr>
+                            <tr><th>Error Description</th><td style="white-space:pre-wrap">@Message.DeadLetterErrorDescription</td></tr>
+                        </tbody>
+                    </table>
+
+                    @if (Message.MtMessageType != null || Message.MtFaultExceptionType != null)
+                    {
+                        <h6 class="text-muted mb-2">MassTransit Headers</h6>
+                        <table class="table table-sm table-bordered mb-4">
+                            <tbody>
+                                @if (Message.MtMessageType != null)
+                                {
+                                    <tr><th>MT-MessageType</th><td><code>@Message.MtMessageType</code></td></tr>
+                                }
+                                @if (Message.MtFaultExceptionType != null)
+                                {
+                                    <tr><th>MT-Fault-ExceptionType</th><td><code>@Message.MtFaultExceptionType</code></td></tr>
+                                }
+                                @if (Message.MtFaultMessage != null)
+                                {
+                                    <tr><th>MT-Fault-Message</th><td>@Message.MtFaultMessage</td></tr>
+                                }
+                                @if (Message.MtConversationId != null)
+                                {
+                                    <tr><th>MT-ConversationId</th><td><code>@Message.MtConversationId</code></td></tr>
+                                }
+                                @if (Message.MtCorrelationId != null)
+                                {
+                                    <tr><th>MT-CorrelationId</th><td><code>@Message.MtCorrelationId</code></td></tr>
+                                }
+                                @if (Message.MtFaultStackTrace != null)
+                                {
+                                    <tr>
+                                        <th>MT-Fault-StackTrace</th>
+                                        <td>
+                                            <details>
+                                                <summary>Expand</summary>
+                                                <pre class="mt-2" style="font-size:.75rem;max-height:300px;overflow:auto">@Message.MtFaultStackTrace</pre>
+                                            </details>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+
+                    @{
+                        var customHeaders = Message.ApplicationProperties
+                            .Where(p => !p.Key.StartsWith("MT-", StringComparison.OrdinalIgnoreCase))
+                            .ToList();
+                    }
+                    @if (customHeaders.Count > 0)
+                    {
+                        <h6 class="text-muted mb-2">Custom Headers</h6>
+                        <table class="table table-sm table-bordered mb-4">
+                            <thead><tr><th>Key</th><th>Value</th></tr></thead>
+                            <tbody>
+                                @foreach (var (key, value) in customHeaders)
+                                {
+                                    <tr><td><code>@key</code></td><td>@value?.ToString()</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+
+                    <h6 class="text-muted mb-2">Body</h6>
+                    <div class="position-relative">
+                        <button class="btn btn-sm btn-outline-secondary position-absolute top-0 end-0 m-1"
+                                @onclick="CopyBody">
+                            <span class="oi oi-clipboard" aria-hidden="true"></span> Copy
+                        </button>
+                        <pre class="border rounded p-2" style="max-height:400px;overflow:auto;font-size:.75rem;padding-right:4rem!important">@Message.FullBody</pre>
+                    </div>
+                    @if (_copied)
+                    {
+                        <small class="text-success">Copied!</small>
+                    }
+
+                </div>
+
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" @onclick="Close">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}

@@ -1,0 +1,81 @@
+@if (Messages == null)
+{
+    <table class="table table-sm table-hover">
+        <thead>
+            <tr>
+                <th>MessageId</th><th>Enqueued</th><th>Reason</th>
+                <th>Exception</th><th>Message Type</th><th>Body Preview</th><th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @for (int i = 0; i < 5; i++)
+            {
+                <tr class="placeholder-glow">
+                    <td><span class="placeholder col-4"></span></td>
+                    <td><span class="placeholder col-3"></span></td>
+                    <td><span class="placeholder col-2"></span></td>
+                    <td><span class="placeholder col-3"></span></td>
+                    <td><span class="placeholder col-3"></span></td>
+                    <td><span class="placeholder col-5"></span></td>
+                    <td><span class="placeholder col-4"></span></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+else if (Messages.Count == 0)
+{
+    <div class="alert alert-success">No dead lettered messages found.</div>
+}
+else
+{
+    <table class="table table-sm table-hover">
+        <thead>
+            <tr>
+                <th>MessageId</th><th>Enqueued</th><th>Reason</th>
+                <th>Exception</th><th>Message Type</th><th>Body Preview</th><th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var msg in Messages)
+            {
+                <tr>
+                    <td><code title="@msg.MessageId">@TruncateId(msg.MessageId)</code></td>
+                    <td>
+                        <span title="@msg.EnqueuedAt.ToString("O")">@RelativeTime(msg.EnqueuedAt)</span>
+                    </td>
+                    <td><span class="badge @ReasonBadgeClass(msg.Reason)">@msg.Reason</span></td>
+                    <td><small>@msg.MtFaultExceptionType</small></td>
+                    <td><small>@(msg.MtMessageType ?? "—")</small></td>
+                    <td>
+                        <code class="text-truncate d-inline-block" style="max-width:200px" title="@msg.BodyPreview">
+                            @msg.BodyPreview
+                        </code>
+                    </td>
+                    <td>
+                        @if (_confirmingReplay == msg.MessageId)
+                        {
+                            <span>Replay? </span>
+                            <button class="btn btn-xs btn-success me-1" @onclick="() => ConfirmReplay(msg.MessageId)">Yes</button>
+                            <button class="btn btn-xs btn-outline-secondary" @onclick="CancelConfirm">No</button>
+                        }
+                        else if (_confirmingDiscard == msg.MessageId)
+                        {
+                            <span>Discard? </span>
+                            <button class="btn btn-xs btn-danger me-1" @onclick="() => ConfirmDiscard(msg.MessageId)">Yes</button>
+                            <button class="btn btn-xs btn-outline-secondary" @onclick="CancelConfirm">No</button>
+                        }
+                        else
+                        {
+                            <button class="btn btn-xs btn-outline-primary me-1" @onclick="() => ViewMessage(msg)">View</button>
+                            <button class="btn btn-xs btn-outline-warning me-1" @onclick="() => RequestReplay(msg.MessageId)">Replay</button>
+                            <button class="btn btn-xs btn-outline-danger" @onclick="() => RequestDiscard(msg.MessageId)">Discard</button>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+<MessageDetailModal Message="_selectedMessage" IsVisible="_modalVisible" OnClose="CloseModal" />
